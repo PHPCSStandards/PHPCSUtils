@@ -327,6 +327,30 @@ final class SplitImportUseStatementTest extends PolyfilledTestCase
                     'const'    => [],
                 ],
             ],
+            'parse-error-missing-semicolon' => [
+                'testMarker' => '/* testMissingSemicolon */',
+                'expected'   => [
+                    'name'     => [],
+                    'function' => [],
+                    'const'    => [],
+                ],
+            ],
+            'parse-error-namespace-relative-name' => [
+                'testMarker' => '/* testNamespaceRelativeName */',
+                'expected'   => [
+                    'name'     => [],
+                    'function' => [],
+                    'const'    => [],
+                ],
+            ],
+            'parse-error-missing-group-closer' => [
+                'testMarker' => '/* testMissingGroupCloser */',
+                'expected'   => [
+                    'name'     => [],
+                    'function' => [],
+                    'const'    => [],
+                ],
+            ],
             'parse-error' => [
                 'testMarker' => '/* testParseError */',
                 'expected'   => [

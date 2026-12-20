@@ -104,6 +104,16 @@ use Vendor\{
 // Intentional parse error - use of reserved keyword as alias.
 use Vendor\YourNamespace\ClassName as const;
 
+/* testMissingSemicolon */
+use First, A\B
+use C\D;
+
+/* testNamespaceRelativeName */
+use namespace\A;
+
+/* testMissingGroupCloser */
+use Vendor\{First, Second;
+
 // Intentional parse error. This has to be the last test in the file.
 /* testParseError */
 use MyNS\Level\{

@@ -214,7 +214,7 @@ final class UseStatements
             return Cache::get($phpcsFile, __METHOD__, $stackPtr);
         }
 
-        $statements = [
+        $emptyStatements = [
             'name'     => [],
             'function' => [],
             'const'    => [],
@@ -223,11 +223,12 @@ final class UseStatements
         $endOfStatement = $phpcsFile->findNext([\T_SEMICOLON, \T_CLOSE_TAG], ($stackPtr + 1));
         if ($endOfStatement === false) {
             // Live coding or parse error.
-            Cache::set($phpcsFile, __METHOD__, $stackPtr, $statements);
-            return $statements;
+            Cache::set($phpcsFile, __METHOD__, $stackPtr, $emptyStatements);
+            return $emptyStatements;
         }
 
         ++$endOfStatement;
+        $statements = $emptyStatements;
 
         $start     = true;
         $useGroup  = false;
@@ -309,6 +310,12 @@ final class UseStatements
                 case \T_CLOSE_TAG:
                 case \T_CLOSE_USE_GROUP:
                 case \T_COMMA:
+                    if ($useGroup === true && ($tokenCode === \T_SEMICOLON || $tokenCode === \T_CLOSE_TAG)) {
+                        // The statement ended before the group was closed.
+                        $statements = $emptyStatements;
+                        break 2;
+                    }
+
                     if ($name !== '') {
                         if ($useGroup === true) {
                             $statements[$type][$alias] = \ltrim($baseName, '\\') . $name;
@@ -334,18 +341,19 @@ final class UseStatements
                     $name .= $tokens[$i]['content'];
                     break;
 
-                /*
-                 * Fall back in case reserved keyword is (illegally) used in name.
-                 * Parse error, but not our concern.
-                 */
                 default:
-                    if ($hasAlias === false) {
-                        // Defensive coding, just in case. Should no longer be possible since PHPCS 3.7.0.
-                        $name .= $tokens[$i]['content']; // @codeCoverageIgnore
+                    // Preserve reserved keywords used as aliases, even though these are parse errors.
+                    if ($hasAlias === true) {
+                        $prev = $phpcsFile->findPrevious(Tokens::$emptyTokens, ($i - 1), null, true);
+                        if ($tokens[$prev]['code'] === \T_AS) {
+                            $alias = $tokens[$i]['content'];
+                            break;
+                        }
                     }
 
-                    $alias = $tokens[$i]['content'];
-                    break;
+                    // An unexpected token may belong to the next statement. Discard partial imports.
+                    $statements = $emptyStatements;
+                    break 2;
             }
         }
 
