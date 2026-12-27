@@ -308,7 +308,23 @@ final class TextStrings
                 continue;
             }
 
+            $inSingleQuotes = false;
+            $inDoubleQuotes = false;
             for (; $newOffset < $strLen; $newOffset++) {
+                if ($inDoubleQuotes === false && $text[$newOffset] === '\'') {
+                    $inSingleQuotes = !$inSingleQuotes;
+                    continue;
+                }
+                if ($inSingleQuotes === false && $text[$newOffset] === '"') {
+                    $inDoubleQuotes = !$inDoubleQuotes;
+                    continue;
+                }
+
+                if ($inSingleQuotes === true || $inDoubleQuotes === true) {
+                    // Ignore everything between string quotes (like an array key).
+                    continue;
+                }
+
                 if ($text[$newOffset] === '{') {
                     ++$braces;
                     continue;

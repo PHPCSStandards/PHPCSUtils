@@ -701,6 +701,82 @@ final class InterpolatedVariablesTest extends TestCase
                     'stripped' => '"my \{\} my"',
                 ],
             ],
+
+            // Handling of nested quotes in text string parts of an expression.
+            'DIM: double quote within single quoted string array key being accessed' => [
+                'input'    => '"my {$foo[\'ba"r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba"r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: escaped double quote within single quoted string array key being accessed' => [
+                'input'    => '"my {$foo[\'ba\"r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba\"r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: single quote within double quoted string array key being accessed' => [
+                'input'    => '"my {$foo[\"ba\'r\"]} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\"ba\'r\"]}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: escaped single quote within double quoted string array key being accessed' => [
+                'input'    => '"my {$foo[\"ba\\\'r\"]} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\"ba\\\'r\"]}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+
+            // Handling of (irrelevant) braces within nested quotes in text string parts of an expression.
+            'DIM: open curly within string array key being accessed, no close curly' => [
+                'input'    => '"my {$foo[\'ba{r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba{r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: escaped open curly within string array key being accessed, no close curly' => [
+                'input'    => '"my {$foo[\'ba\{r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba\{r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: close curly within string array key being accessed, no open curly' => [
+                'input'    => '"my {$foo[\'ba}r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba}r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: escaped close curly within string array key being accessed, no open curly' => [
+                'input'    => '"my {$foo[\'ba\}r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba\}r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
         ];
     }
 
