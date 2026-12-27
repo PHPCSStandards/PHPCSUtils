@@ -777,6 +777,40 @@ final class InterpolatedVariablesTest extends TestCase
                     'stripped' => '"my  my"',
                 ],
             ],
+
+            // In case of a parse error, the result will be incomplete.
+            // This is by design as there is no way to safely conclude what is part of the embed and what isn't.
+            'Parse error: plain - missing close curly' => [
+                'input'    => '"my {$name"',
+                'expected' => [
+                    'get'      => [],
+                    'stripped' => '"my ',
+                ],
+            ],
+            'Parse error: plain x 3 - missing close curly for the last one' => [
+                'input'    => '"my $nameA, $nameB and ${nameC"',
+                'expected' => [
+                    'get'      => [
+                        4  => '$nameA',
+                        12 => '$nameB',
+                    ],
+                    'stripped' => '"my ,  and ',
+                ],
+            ],
+            'Parse error: variable variable - missing close curly' => [
+                'input'    => '"my ${(fob) my"',
+                'expected' => [
+                    'get'      => [],
+                    'stripped' => '"my ',
+                ],
+            ],
+            'Parse error: variable variable - escaped close curly' => [
+                'input'    => '"my ${(fob)\} my"',
+                'expected' => [
+                    'get'      => [],
+                    'stripped' => '"my ',
+                ],
+            ],
         ];
     }
 

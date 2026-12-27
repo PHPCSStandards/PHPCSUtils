@@ -33,6 +33,9 @@ jobs:
 
     if: ${{ github.ref != 'refs/heads/develop' || github.event_name != 'pull_request' }}
 
+    # A hanging test would otherwise only be stopped by the default timeout of 6 hours.
+    timeout-minutes: 30
+
     strategy:
       matrix:
         php: ['5.4', '7.0', '7.4', '8.0', '8.6', 'nightly']
