@@ -308,21 +308,56 @@ final class TextStrings
                 continue;
             }
 
+            $inSingleQuotes = false;
+            $inDoubleQuotes = false;
             for (; $newOffset < $strLen; $newOffset++) {
-                if ($text[$newOffset] === '{') {
+                if ($inDoubleQuotes === false && $text[$newOffset] === '\'') {
+                    $inSingleQuotes = !$inSingleQuotes;
+                    continue;
+                }
+                if ($inSingleQuotes === false && $text[$newOffset] === '"') {
+                    $inDoubleQuotes = !$inDoubleQuotes;
+                    continue;
+                }
+
+                if ($inSingleQuotes === true || $inDoubleQuotes === true) {
+                    // Ignore everything between string quotes (like an array key).
+                    continue;
+                }
+
+                if ($text[$newOffset] === '{' && $text[($newOffset - 1)] !== '\\') {
                     ++$braces;
                     continue;
                 }
 
-                if ($text[$newOffset] === '}') {
+                if ($text[$newOffset] === '}' && $text[($newOffset - 1)] !== '\\') {
                     --$braces;
                     if ($braces === 0) {
                         $matchedExpr               = \substr($text, $matchedOffset, (1 + $newOffset - $matchedOffset));
                         $variables[$matchedOffset] = $matchedExpr;
                         $offset                    = ($newOffset + 1);
-                        break;
+                        continue 2;
                     }
                 }
+            }
+
+            if ($newOffset === $strLen) {
+                /*
+                 * We know for sure there is a parse error, otherwise the above `for` loop would have
+                 * found the close brace.
+                 * As PHPCS normally stays silent on parse errors, we should not throw an exception,
+                 * but returning any kind of split between text/embeds will always be iffy
+                 * and as we don't know what sniffs will do with the results, let's err on the
+                 * side of caution and return only the text and embeds seen before the logic
+                 * got confused due to the parse error.
+                 */
+                $returnValue = [
+                    'embeds'    => $variables,
+                    'remaining' => $stripped,
+                ];
+
+                NoFileCache::set(__METHOD__, $textHash, $returnValue);
+                return $returnValue;
             }
         }
 

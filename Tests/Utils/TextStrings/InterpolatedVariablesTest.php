@@ -159,6 +159,7 @@ final class InterpolatedVariablesTest extends TestCase
      *
      * @dataProvider dataEscaping
      * @dataProvider dataSpecificCases
+     * @dataProvider dataUnmatchedBracesAndQuotes
      *
      * @param string                                   $input    The input string.
      * @param array<string, string|array<int, string>> $expected The expected function output of the respective functions.
@@ -176,6 +177,7 @@ final class InterpolatedVariablesTest extends TestCase
      * @dataProvider dataEmbedsInPhrases
      * @dataProvider dataEscaping
      * @dataProvider dataSpecificCases
+     * @dataProvider dataUnmatchedBracesAndQuotes
      *
      * @param string                                   $input    The input string.
      * @param array<string, string|array<int, string>> $expected The expected function output of the respective functions.
@@ -573,6 +575,240 @@ final class InterpolatedVariablesTest extends TestCase
 }"]}}',
                     ],
                     'stripped' => '"Testing  and more testing"',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Data provider.
+     *
+     * @see testGetEmbedsAndCheckOffset() For the array format.
+     * @see testStripEmbeds()             For the array format.
+     *
+     * @return array<string, array<string, string|array<string, string|array<int, string>>>>
+     */
+    public static function dataUnmatchedBracesAndQuotes()
+    {
+        return [
+            'No embed: braces and quotes in text' => [
+                'input'    => '"this shows \$ the use of { curly \'braces\' } without "variables", see }{."',
+                'expected' => [
+                    'get'      => [],
+                    'stripped' => '"this shows \$ the use of { curly \'braces\' } without "variables", see }{."',
+                ],
+            ],
+
+            'Plain: escaped open curly before, no close curly' => [
+                'input'    => '"my \{$name"',
+                'expected' => [
+                    'get'      => [
+                        6 => '$name',
+                    ],
+                    'stripped' => '"my \{"',
+                ],
+            ],
+            'Plain: close curly after, no open' => [
+                'input'    => '"my $name}"',
+                'expected' => [
+                    'get'      => [
+                        4 => '$name',
+                    ],
+                    'stripped' => '"my }"',
+                ],
+            ],
+            'Plain: escaped close curly after, no open curly' => [
+                'input'    => '"my $name\}"',
+                'expected' => [
+                    'get'      => [
+                        4 => '$name',
+                    ],
+                    'stripped' => '"my \}"',
+                ],
+            ],
+
+            // Expressions which can be interpolated with surrounding braces and without.
+            // Verify that escaped braces are being handled correctly.
+            'DIM: $foo[2] surrounded by braces' => [
+                'input'    => '"my {$foo[2]} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[2]}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: $foo[2] surrounded by escaped braces' => [
+                'input'    => '"my \{$foo[2]\} my"',
+                'expected' => [
+                    'get'      => [
+                        6 => '$foo[2]',
+                    ],
+                    'stripped' => '"my \{\} my"',
+                ],
+            ],
+            'DIM: $foo[bar] surrounded by braces' => [
+                'input'    => '"my {$foo[bar]} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[bar]}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: $foo[bar] surrounded by escaped braces' => [
+                'input'    => '"my \{$foo[bar]\} my"',
+                'expected' => [
+                    'get'      => [
+                        6 => '$foo[bar]',
+                    ],
+                    'stripped' => '"my \{\} my"',
+                ],
+            ],
+            'DIM: $foo->bar surrounded by braces' => [
+                'input'    => '"my {$foo->bar} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo->bar}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: $foo->bar surrounded by escaped braces' => [
+                'input'    => '"my \{$foo->bar\} my"',
+                'expected' => [
+                    'get'      => [
+                        6 => '$foo->bar',
+                    ],
+                    'stripped' => '"my \{\} my"',
+                ],
+            ],
+            'DIM: ${beers::softdrink} surrounded by braces' => [
+                'input'    => '"my {${beers::softdrink}} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{${beers::softdrink}}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: ${beers::softdrink} surrounded by escaped braces' => [
+                'input'    => '"my \{${beers::softdrink}\} my"',
+                'expected' => [
+                    'get'      => [
+                        6 => '${beers::softdrink}',
+                    ],
+                    'stripped' => '"my \{\} my"',
+                ],
+            ],
+
+            // Handling of nested quotes in text string parts of an expression.
+            'DIM: double quote within single quoted string array key being accessed' => [
+                'input'    => '"my {$foo[\'ba"r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba"r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: escaped double quote within single quoted string array key being accessed' => [
+                'input'    => '"my {$foo[\'ba\"r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba\"r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: single quote within double quoted string array key being accessed' => [
+                'input'    => '"my {$foo[\"ba\'r\"]} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\"ba\'r\"]}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: escaped single quote within double quoted string array key being accessed' => [
+                'input'    => '"my {$foo[\"ba\\\'r\"]} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\"ba\\\'r\"]}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+
+            // Handling of (irrelevant) braces within nested quotes in text string parts of an expression.
+            'DIM: open curly within string array key being accessed, no close curly' => [
+                'input'    => '"my {$foo[\'ba{r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba{r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: escaped open curly within string array key being accessed, no close curly' => [
+                'input'    => '"my {$foo[\'ba\{r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba\{r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: close curly within string array key being accessed, no open curly' => [
+                'input'    => '"my {$foo[\'ba}r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba}r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+            'DIM: escaped close curly within string array key being accessed, no open curly' => [
+                'input'    => '"my {$foo[\'ba\}r\']} my"',
+                'expected' => [
+                    'get'      => [
+                        4 => '{$foo[\'ba\}r\']}',
+                    ],
+                    'stripped' => '"my  my"',
+                ],
+            ],
+
+            // In case of a parse error, the result will be incomplete.
+            // This is by design as there is no way to safely conclude what is part of the embed and what isn't.
+            'Parse error: plain - missing close curly' => [
+                'input'    => '"my {$name"',
+                'expected' => [
+                    'get'      => [],
+                    'stripped' => '"my ',
+                ],
+            ],
+            'Parse error: plain x 3 - missing close curly for the last one' => [
+                'input'    => '"my $nameA, $nameB and ${nameC"',
+                'expected' => [
+                    'get'      => [
+                        4  => '$nameA',
+                        12 => '$nameB',
+                    ],
+                    'stripped' => '"my ,  and ',
+                ],
+            ],
+            'Parse error: variable variable - missing close curly' => [
+                'input'    => '"my ${(fob) my"',
+                'expected' => [
+                    'get'      => [],
+                    'stripped' => '"my ',
+                ],
+            ],
+            'Parse error: variable variable - escaped close curly' => [
+                'input'    => '"my ${(fob)\} my"',
+                'expected' => [
+                    'get'      => [],
+                    'stripped' => '"my ',
                 ],
             ],
         ];
