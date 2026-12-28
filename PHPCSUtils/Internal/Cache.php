@@ -83,7 +83,7 @@ final class Cache
      *                                               It is recommended to pass __METHOD__ to this parameter.
      * @param int|string                  $id        Unique identifier for these results.
      *                                               Generally speaking this will be the $stackPtr passed
-     *                                               to the utility function, but it can also something else,
+     *                                               to the utility function, but it can also be something else,
      *                                               like a serialization of args passed to a function or an
      *                                               md5 hash of an input.
      *

@@ -293,7 +293,7 @@ final class InterpolatedVariablesTest extends TestCase
     public static function dataEscaping()
     {
         $embedAtEnd   = '"Foo: %s%s"';
-        $embedAtStart = '%s%s Foo'; // Not, no double quotes!
+        $embedAtStart = '%s%s Foo'; // Note: no double quotes!
         $data         = [];
 
         for ($i = 0; $i < 10; $i++) {
