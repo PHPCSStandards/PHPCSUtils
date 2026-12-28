@@ -18,6 +18,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Permissions should be configured at the job level.
+permissions: {}
+
 jobs:
   #### QUICK TEST STAGE ####
   # This is a much quicker test which only runs the unit tests and linting against the low/high
@@ -25,7 +28,11 @@ jobs:
   # These are basically the same builds as in the Test->Coverage workflow, but then without doing
   # the code-coverage.
   quicktest:
-    runs-on: ubuntu-latest
+    permissions:
+      contents: read # To clone the repo.
+
+    # A hanging test would otherwise only be stopped by the default timeout of 6 hours.
+    timeout-minutes: 30
 
     env:
       # - COMPOSER_ROOT_VERSION is needed to get round the recursive dependency when using CI.
@@ -38,15 +45,16 @@ jobs:
 
         include:
           - php: '7.2'
-            phpcs_version: '4.0.1'
+            phpcs_version: '4.0.2'
           - php: '7.2'
             phpcs_version: '4.x-dev'
           - php: 'latest'
-            phpcs_version: '4.0.1'
+            phpcs_version: '4.0.2'
           - php: 'latest'
             phpcs_version: '4.x-dev'
 
     name: "QTest: PHP ${{ matrix.php }} - PHPCS ${{ matrix.phpcs_version }}"
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
@@ -66,7 +74,7 @@ jobs:
           fi
 
       - name: Install PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
           ini-values: ${{ steps.set_ini.outputs.PHP_INI }}

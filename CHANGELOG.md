@@ -10,6 +10,28 @@ This projects adheres to [Keep a CHANGELOG](https://keepachangelog.com/) and use
 _Nothing yet._
 
 
+## [1.2.4] - 2026-12-28
+
+### Changed
+
+#### Other
+
+* Dropped support for [PHP_CodeSniffer] < 3.13.6/4.0.2. [#782]
+* Various housekeeping, including a fix to the documentation by [@vacla] and CI contribution by [@rodrigoprimo].
+
+### Fixed
+
+#### Utils
+
+* TextStrings::getStripEmbeds(): improved handling of braces within text strings, like array keys, in embedded expressions. [#806]
+* TextStrings::getStripEmbeds(): improved handling of text strings containing parse errors. [#806]
+    The return value for text strings containing parse errors will be incomplete, as we can't properly determine the end of the erroneous embedded expression, so the last (invalid) expression and anything after it will be ignored for the return value.
+    Thanks go to [@AlpetGexha] for reporting this issue.
+
+[#782]: https://github.com/PHPCSStandards/PHPCSUtils/pull/782
+[#806]: https://github.com/PHPCSStandards/PHPCSUtils/pull/806
+
+
 ## [1.2.3] - 2026-07-27
 
 **This is a security release and all users are advised to update their install(s) as soon as possible.**
@@ -1385,6 +1407,7 @@ This initial alpha release contains the following utility classes:
 
 
 [Unreleased]:   https://github.com/PHPCSStandards/PHPCSUtils/compare/stable...HEAD
+[1.2.4]:        https://github.com/PHPCSStandards/PHPCSUtils/compare/1.2.3...1.2.4
 [1.2.3]:        https://github.com/PHPCSStandards/PHPCSUtils/compare/1.2.2...1.2.3
 [1.2.2]:        https://github.com/PHPCSStandards/PHPCSUtils/compare/1.2.1...1.2.2
 [1.2.1]:        https://github.com/PHPCSStandards/PHPCSUtils/compare/1.2.0...1.2.1
@@ -1450,8 +1473,10 @@ This initial alpha release contains the following utility classes:
 [`UseStatements`]:                 https://phpcsutils.com/phpdoc/classes/PHPCSUtils-Utils-UseStatements.html
 [`Variables`]:                     https://phpcsutils.com/phpdoc/classes/PHPCSUtils-Utils-Variables.html
 
+[@AlpetGexha]:      https://github.com/AlpetGexha
 [@DanielEScherzer]: https://github.com/DanielEScherzer
 [@fredden]:         https://github.com/fredden
 [@GaryJones]:       https://github.com/GaryJones
 [@rodrigoprimo]:    https://github.com/rodrigoprimo
 [@szepeviktor]:     https://github.com/szepeviktor
+[@vacla]:           https://github.com/vacla

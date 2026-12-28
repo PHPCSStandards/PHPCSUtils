@@ -278,8 +278,6 @@ final class TypeString
     /**
      * Check if a type string represents a disjunctive normal form (DNF) type.
      *
-     * This check for a strict
-     *
      * @since 1.1.0
      *
      * @param string $typeString Type string.

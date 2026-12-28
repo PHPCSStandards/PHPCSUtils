@@ -278,22 +278,22 @@ final class GetActualArrayKeyTest extends UtilityMethodTestCase
     {
         $data = [];
 
-        if (PHP_VERSION_ID >= 80000) {
+        if (\PHP_VERSION_ID >= 80000) {
             // Prior to PHP 8.0, this was a warning, not a catchable exception.
             $data['exception-1'] = ['/* testCatchableExceptionInExecutedCodeResultsInVoid1 */'];
         }
 
-        if (PHP_VERSION_ID >= 70000) {
+        if (\PHP_VERSION_ID >= 70000) {
             // Prior to PHP 7.0, this was a warning, not a DivisionByZeroError.
             $data['exception-2'] = ['/* testCatchableExceptionInExecutedCodeResultsInVoid2 */'];
         }
 
-        if (PHP_VERSION_ID >= 80000) {
+        if (\PHP_VERSION_ID >= 80000) {
             // Prior to PHP 8.0, this was a (non-numeric value) warning, not a TypeError.
             $data['exception-3'] = ['/* testCatchableExceptionInExecutedCodeResultsInVoid3 */'];
         }
 
-        if (PHP_VERSION_ID >= 70000) {
+        if (\PHP_VERSION_ID >= 70000) {
             // Prior to PHP 7.0, parse errors in the eval-ed code would result in a `false` return value.
             $data['exception-4'] = ['/* testCatchableExceptionInExecutedCodeResultsInVoid4 */'];
         }

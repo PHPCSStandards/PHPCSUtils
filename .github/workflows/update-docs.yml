@@ -25,22 +25,23 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# Permissions should be configured at the job level.
+permissions: {}
 
 env:
   DEFAULT_BRANCH: 'stable'
 
 jobs:
   build:
-    name: "Build the website"
+    permissions:
+      contents: read # To clone the repo.
+
     # Don't run on forks.
     if: github.repository == 'PHPCSStandards/PHPCSUtils'
 
+    name: "Build the website"
     runs-on: ubuntu-latest
+
     steps:
       # By default use the `stable` branch as the published docs should always
       # reflect the latest release.
@@ -66,7 +67,7 @@ jobs:
           persist-credentials: false
 
       - name: Install PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           # Use a version known to be safe for last phpDocumentor release.
           php-version: '8.4'
@@ -113,7 +114,7 @@ jobs:
       # Retention is normally 90 days, but this artifact is only for reviewing
       # and debugging the generated files for the website.
       - name: Upload the generated files
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: generated-files
           path: ./docs/
@@ -130,17 +131,17 @@ jobs:
           destination: ./docs/_site
 
       - name: Upload GH Pages artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ./docs/_site
 
-      - name: Check GitHub Pages status
-        uses: crazy-max/ghaction-github-status@f0ef9e1cf727f9f76f8485f8c525fa03afc4ec02 # v5.0.0
-        with:
-          pages_threshold: major_outage
-
   deploy:
+    permissions:
+      pages: write # To deploy to Pages.
+      id-token: write # To verify the deployment originates from an appropriate source.
+
     needs: build
+
     # Don't run on forks, don't run on normal pushes or PRs (dry-runs).
     if: always() && github.repository == 'PHPCSStandards/PHPCSUtils' && github.event_name != 'pull_request' && needs.build.result == 'success'
 
@@ -152,6 +153,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Check GitHub Pages status
+        uses: crazy-max/ghaction-github-status@932ab9a351bb7d253906335c413511165765951a # v5.1.0
+        with:
+          pages_threshold: major_outage
+
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

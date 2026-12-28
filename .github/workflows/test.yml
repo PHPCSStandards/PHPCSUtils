@@ -19,22 +19,31 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Permissions should be configured at the job level.
+permissions: {}
+
 env:
   # - COMPOSER_ROOT_VERSION is needed to get round the recursive dependency when using CI.
   COMPOSER_ROOT_VERSION: '1.99.99'
 
 jobs:
   lint:
+    permissions:
+      contents: read # To clone the repo.
+
     if: ${{ github.ref != 'refs/heads/develop' || github.event_name != 'pull_request' }}
-    runs-on: ubuntu-latest
+
+    # A hanging test would otherwise only be stopped by the default timeout of 6 hours.
+    timeout-minutes: 30
 
     strategy:
       matrix:
-        php: ['5.4', '7.0', '7.4', '8.0', '8.5', 'nightly']
-
-    name: "Lint: PHP ${{ matrix.php }}"
+        php: ['5.4', '7.0', '7.4', '8.0', '8.6', 'nightly']
 
     continue-on-error: ${{ matrix.php == 'nightly' }}
+
+    name: "Lint: PHP ${{ matrix.php }}"
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
@@ -43,7 +52,7 @@ jobs:
           persist-credentials: false
 
       - name: Install PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
           ini-file: 'development'
@@ -71,9 +80,11 @@ jobs:
 
   #### TEST STAGE ####
   test:
-    if: ${{ github.ref != 'refs/heads/develop' || github.event_name != 'pull_request' }}
+    permissions:
+      contents: read # To clone the repo.
+
     needs: lint
-    runs-on: ubuntu-latest
+    if: ${{ github.ref != 'refs/heads/develop' || github.event_name != 'pull_request' }}
 
     strategy:
       # Keys:
@@ -88,31 +99,31 @@ jobs:
         # IMPORTANT: test runs shouldn't fail because of PHPCS being incompatible with a PHP version.
         #
         # The matrix is set up so as not to duplicate the builds which are run for code coverage.
-        php: ['5.5', '5.6', '7.0', '7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4']
-        phpcs_version: ['lowest', '3.x-dev', '4.0.1', '4.x-dev']
+        php: ['5.5', '5.6', '7.0', '7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+        phpcs_version: ['lowest', '3.x-dev', '4.0.2', '4.x-dev']
         risky: [false]
         experimental: [false]
 
         exclude:
           - php: '5.5'
-            phpcs_version: '4.0.1'
+            phpcs_version: '4.0.2'
           - php: '5.5'
             phpcs_version: '4.x-dev'
           - php: '5.6'
-            phpcs_version: '4.0.1'
+            phpcs_version: '4.0.2'
           - php: '5.6'
             phpcs_version: '4.x-dev'
           - php: '7.0'
-            phpcs_version: '4.0.1'
+            phpcs_version: '4.0.2'
           - php: '7.0'
             phpcs_version: '4.x-dev'
           - php: '7.1'
-            phpcs_version: '4.0.1'
+            phpcs_version: '4.0.2'
           - php: '7.1'
             phpcs_version: '4.x-dev'
           # Also exclude the 7.2 builds as those are run in code coverage, no need to duplicate.
           - php: '7.2'
-            phpcs_version: '4.0.1'
+            phpcs_version: '4.0.2'
           - php: '7.2'
             phpcs_version: '4.x-dev'
 
@@ -129,11 +140,11 @@ jobs:
             extensions: ':iconv' # Run with iconv disabled.
 
           # Experimental builds. These are allowed to fail.
-          - php: '8.6'
+          - php: '8.7'
             phpcs_version: '3.x-dev'
             risky: false
             experimental: true
-          - php: '8.6'
+          - php: '8.7'
             phpcs_version: '4.x-dev'
             risky: false
             experimental: true
@@ -154,29 +165,30 @@ jobs:
             risky: true
             experimental: true
 
-          - php: '8.5'
+          - php: '8.6'
             phpcs_version: 'lowest'
             risky: true
             experimental: true
 
-          - php: '8.5'
+          - php: '8.6'
             phpcs_version: '3.x-dev'
             risky: true
             experimental: true
 
-          - php: '8.5'
-            phpcs_version: '4.0.1'
+          - php: '8.6'
+            phpcs_version: '4.0.2'
             risky: true
             experimental: true
 
-          - php: '8.5'
+          - php: '8.6'
             phpcs_version: '4.x-dev'
             risky: true
             experimental: true
 
-    name: "Test: PHP ${{ matrix.php }} - PHPCS ${{ matrix.phpcs_version }}${{ matrix.risky == true && ' (risky)' || '' }}"
-
     continue-on-error: ${{ matrix.experimental }}
+
+    name: "Test: PHP ${{ matrix.php }} - PHPCS ${{ matrix.phpcs_version }}${{ matrix.risky == true && ' (risky)' || '' }}"
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
@@ -196,7 +208,7 @@ jobs:
           fi
 
       - name: Install PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
           extensions: ${{ matrix.extensions }}
@@ -223,7 +235,7 @@ jobs:
         uses: "ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda" # 4.0.0
         with:
           # For PHP "nightly", we need to install with ignore platform reqs as not all dependencies may allow it yet.
-          composer-options: ${{ matrix.php == '8.6' && '--ignore-platform-req=php+' || '' }}
+          composer-options: ${{ matrix.php == '8.7' && '--ignore-platform-req=php+' || '' }}
           # Bust the cache at least once a month - output format: YYYY-MM.
           custom-cache-suffix: $(date -u "+%Y-%m")
 
@@ -289,35 +301,38 @@ jobs:
   # and a low/high of each major for PHPCS.
   # These builds are left out off the "test" stage so as not to duplicate test runs.
   coverage:
+    permissions:
+      contents: read # To clone the repo.
+
     # No use running the coverage builds if there are failing test builds.
     needs: test
+
     # The default condition is success(), but this is false when one of the previous jobs is skipped
     if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped')
-
-    runs-on: ubuntu-latest
 
     strategy:
       matrix:
         include:
-          - php: '8.5'
+          - php: '8.6'
             phpcs_version: '4.x-dev'
             extensions: ':iconv' # Run one build with iconv disabled.
-          - php: '8.5'
-            phpcs_version: '4.0.1'
-          - php: '8.5'
+          - php: '8.6'
+            phpcs_version: '4.0.2'
+          - php: '8.6'
             phpcs_version: '3.x-dev'
-          - php: '8.5'
+          - php: '8.6'
             phpcs_version: 'lowest'
           - php: '7.2'
             phpcs_version: '4.x-dev'
           - php: '7.2'
-            phpcs_version: '4.0.1'
+            phpcs_version: '4.0.2'
           - php: '5.4'
             phpcs_version: '3.x-dev'
           - php: '5.4'
             phpcs_version: 'lowest'
 
     name: "Coverage: PHP ${{ matrix.php }} - PHPCS ${{ matrix.phpcs_version }}"
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
@@ -337,7 +352,7 @@ jobs:
           fi
 
       - name: Install PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
           extensions: ${{ matrix.extensions }}
@@ -404,7 +419,7 @@ jobs:
 
       - name: Upload coverage results to Coveralls
         if: ${{ success() }}
-        uses: coverallsapp/github-action@5cbfd81b66ca5d10c19b062c04de0199c215fb6e # v2.3.7
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           format: clover
           file: build/logs/clover.xml
@@ -415,12 +430,11 @@ jobs:
     needs: coverage
     if: always() && needs.coverage.result == 'success'
 
-    runs-on: ubuntu-latest
-
     name: Coveralls Finish
+    runs-on: ubuntu-latest
 
     steps:
       - name: Coveralls Finished
-        uses: coverallsapp/github-action@5cbfd81b66ca5d10c19b062c04de0199c215fb6e # v2.3.7
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           parallel-finished: true

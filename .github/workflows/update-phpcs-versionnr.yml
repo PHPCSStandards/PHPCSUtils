@@ -17,13 +17,21 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Permissions should be configured at the job level.
+permissions: {}
+
 jobs:
   phpcs-version-check:
-    name: "Check latest PHPCS version"
+    permissions:
+      contents: write # To clone the repo and commit the workflow results.
+      pull-requests: write # To create a PR with the changes.
+
     # Don't run the cron job on forks.
     if: ${{ github.event_name != 'schedule' || github.event.repository.fork == false }}
 
+    name: "Check latest PHPCS version"
     runs-on: ubuntu-latest
+
     steps:
       - name: Retrieve latest PHPCS release info
         uses: octokit/request-action@b91aabaa861c777dcdb14e2387e30eddf04619ae # v3.0.0
@@ -45,11 +53,16 @@ jobs:
       - name: Show tag name found in API response
         run: "echo latest release: ${{ steps.version.outputs.TAG }}"
 
-      - name: Set branches to use
+      - name: Set branch to use
         id: branches
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: |
-          echo "BASE=develop" >> "$GITHUB_OUTPUT"
-          echo "PR_BRANCH=feature/getversiontest-update-phpcs-version" >> "$GITHUB_OUTPUT"
+          if [[ "${{ github.event_name }}" == 'schedule' ]]; then
+            echo "BASE=develop" >> "$GITHUB_OUTPUT"
+          else # = PR, manual run or manual (re-)run for a workflow triggered by a PR.
+            echo "BASE=$HEAD_REF" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,10 +92,10 @@ jobs:
         run: git status -vv --untracked=all
 
       - name: Create pull request
-        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           base: ${{ steps.branches.outputs.BASE }}
-          branch: ${{ steps.branches.outputs.PR_BRANCH }}
+          branch: "feature/getversiontest-update-phpcs-version"
           delete-branch: true
           sign-commits: true
           commit-message: "GetVersionTest: update for release of PHPCS ${{ steps.version.outputs.TAG }}"
