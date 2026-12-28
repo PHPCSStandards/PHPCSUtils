@@ -128,7 +128,7 @@ final class AttributeHelper
                             break;
                         }
 
-                        $stackPtr = $phpcsFile->findPrevious(T_VARIABLE, ($prevNonEmpty - 1), null, false, null, true);
+                        $stackPtr = $phpcsFile->findPrevious(\T_VARIABLE, ($prevNonEmpty - 1), null, false, null, true);
                     } while ($stackPtr !== false);
 
                     if ($stackPtr === false) {
