@@ -39,7 +39,7 @@ final class GetVersionTest extends TestCase
      *
      * @var string
      */
-    const LATEST_4X_VERSION = '4.0.4';
+    const LATEST_4X_VERSION = '4.0.5';
 
     /**
      * Test the method.
